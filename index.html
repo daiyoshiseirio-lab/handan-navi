@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14181D">
+<title>警防判断ナビ</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%2314181D'/><rect x='38' y='30' width='24' height='40' fill='%23A8291F'/></svg>">
+<style>
+:root{--ink:#14181D;--paper:#F5F4F1;--panel:#fff;--rule:#D9D6CF;--steel:#274A63;--signal:#A8291F;--muted:#5C636B;--hi:#FBE9C8}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--paper);color:var(--ink);font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic","Meiryo",system-ui,sans-serif;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
+.mincho{font-family:"Hiragino Mincho ProN","Yu Mincho","YuMincho","MS Mincho",serif}
+*:focus-visible{outline:2px solid var(--signal);outline-offset:2px}
+header{background:var(--ink);color:#fff}
+.wrap{max-width:920px;margin:0 auto;padding:0 16px}
+header .wrap{padding-top:14px;padding-bottom:14px}
+.kicker{font-size:11px;letter-spacing:.22em;color:#9AA3AC;margin-bottom:5px}
+h1{margin:0;font-size:22px;letter-spacing:.04em;font-weight:700}
+h1 i{display:inline-block;width:8px;height:8px;background:var(--signal);margin-left:10px;vertical-align:middle}
+header p{margin:6px 0 0;font-size:12.5px;color:#C3C9CF;line-height:1.7}
+nav{background:var(--panel);border-bottom:1px solid var(--rule);position:sticky;top:0;z-index:5}
+nav .wrap{display:flex;overflow-x:auto}
+nav button{background:none;border:none;border-bottom:3px solid transparent;color:var(--muted);font-weight:700;font-size:13px;letter-spacing:.08em;padding:13px 4px;margin-right:24px;cursor:pointer;white-space:nowrap;font-family:inherit}
+nav button.on{border-bottom-color:var(--signal);color:var(--ink)}
+main{max-width:920px;margin:0 auto;padding:18px 16px 40px}
+.bar{background:var(--ink);color:#fff;font-weight:700;font-size:13px;letter-spacing:.08em;padding:7px 12px;display:flex;align-items:center;gap:10px}
+.bar s{display:block;width:3px;height:13px;background:var(--signal);flex:0 0 auto}
+.card{background:var(--panel);border:1px solid var(--rule);margin-bottom:14px}
+.tag{font-size:10.5px;font-weight:700;color:#fff;background:var(--steel);padding:2px 6px;flex:0 0 auto;white-space:nowrap}
+.tag.hot{background:var(--signal)}
+.btn{font-size:13px;font-weight:700;border:1px solid var(--ink);background:var(--ink);color:#fff;padding:10px 16px;cursor:pointer;letter-spacing:.06em;font-family:inherit}
+.btn.ghost{background:none;color:var(--ink)}
+.btn.sm{padding:6px 10px;font-size:12px}
+.btn.danger{background:none;color:var(--signal);border-color:var(--signal)}
+textarea,input[type=text]{width:100%;border:1px solid var(--rule);padding:10px 12px;font-size:15px;line-height:1.7;background:#FCFCFB;color:var(--ink);font-family:inherit}
+textarea{resize:vertical}
+select{border:1px solid var(--rule);padding:7px 8px;font-size:12.5px;background:#fff;color:var(--ink);max-width:220px;font-family:inherit}
+mark{background:var(--hi);color:var(--ink);padding:0 1px}
+summary{cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+.note{font-size:11.5px;color:var(--muted);line-height:1.9}
+/* 会話 */
+#log{min-height:38vh;padding-bottom:8px}
+.msg{margin-bottom:14px}
+.msg.q{display:flex;justify-content:flex-end}
+.msg.q div{background:var(--ink);color:#fff;padding:10px 14px;max-width:86%;font-size:15px;line-height:1.7;white-space:pre-wrap;word-break:break-word}
+.msg.sys{background:#EFEEEA;border:1px dashed var(--rule);padding:14px 16px;font-size:13.5px;line-height:1.9;color:#3A4249}
+.ans{background:var(--panel);border:1px solid var(--rule);border-left:4px solid var(--signal)}
+.ans.weak{border-left-color:#C9A227}
+.ans.none{border-left-color:var(--muted)}
+.ans .lbl{font-size:11.5px;font-weight:700;letter-spacing:.08em;color:var(--signal);padding:10px 16px 0}
+.ans.weak .lbl{color:#8A6D12}
+.ans.none .lbl{color:var(--muted)}
+.src{display:flex;gap:9px;align-items:baseline;flex-wrap:wrap;padding:8px 16px 8px;border-bottom:1px solid var(--rule);font-size:13.5px}
+.src b{font-weight:700}
+.src span.sec{color:var(--muted);font-size:12.5px}
+.hit{padding:12px 16px 6px;font-size:15px;line-height:1.95;color:#232A31;word-break:break-word}
+.hit p{margin:0 0 8px}
+.hit p.box{background:#FAF6EC;border:1px solid #E7DCC0;padding:8px 10px}
+.full>summary{font-size:12px;color:var(--muted);padding:2px 16px 12px}
+.others{border-top:1px solid var(--rule)}
+.others .ol{font-size:11.5px;color:var(--muted);padding:9px 16px 6px;letter-spacing:.06em}
+.others details{border-top:1px solid var(--rule)}
+.others details>summary{padding:10px 16px;font-size:13px;display:flex;gap:9px;align-items:baseline;flex-wrap:wrap}
+.others details>summary:hover{background:#EFEEEA}
+.nonebody{padding:8px 16px 14px;font-size:14px;line-height:1.9;color:#3A4249}
+.composer{position:sticky;bottom:0;background:var(--paper);padding:10px 0 12px;border-top:1px solid var(--rule)}
+.composer .rowi{display:flex;gap:8px;align-items:stretch}
+.composer textarea{flex:1;min-height:48px;max-height:160px}
+.composer .tools{display:flex;gap:12px;align-items:center;margin-top:8px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+/* 本文 */
+.body{padding:2px 18px 14px;font-size:14px;line-height:1.95;color:#232A31;word-break:break-word}
+.body table.dt{width:100%;border-collapse:collapse;margin:10px 0 14px;font-size:12.5px}
+.body table.dt th{background:#EFEDE7;border:1px solid var(--rule);padding:7px 9px;text-align:left;font-weight:700;font-size:12px;vertical-align:top}
+.body table.dt td{border:1px solid var(--rule);padding:7px 9px;vertical-align:top;line-height:1.65}
+.body h4.h-sec{margin:14px 0 8px;font-size:14px;font-weight:700;color:var(--steel);border-left:4px solid var(--steel);padding-left:9px}
+.body p{margin:0 0 9px}
+.body p.box{background:#FFF8E8;border-left:4px solid #C9A227;padding:10px 13px;margin:11px 0}
+.body p.bul{padding-left:14px;text-indent:-14px}
+/* 文書一覧・管理 */
+.docrow{border-top:1px solid var(--rule)}
+.docrow>.dh{display:flex;gap:12px;align-items:baseline;padding:12px 14px}
+.docrow>button.dh{width:100%;text-align:left;background:none;border:none;cursor:pointer;color:var(--ink);font-family:inherit}
+.docrow>button.dh:hover{background:#EFEEEA}
+.chap{border-top:1px solid var(--rule)}
+.chap>summary{padding:10px 16px;font-size:13.5px}
+.chap>summary:hover{background:#EFEEEA}
+.form{padding:14px}
+.form label{display:block;font-size:12px;color:var(--muted);margin:10px 0 5px}
+.form .two{display:flex;gap:12px;flex-wrap:wrap}
+.form .two>div{flex:1;min-width:180px}
+.acts{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.drop{border:2px dashed var(--rule);background:#FAFAF8;padding:22px 14px;text-align:center;font-size:14px;line-height:1.9}
+.drop.over{border-color:var(--signal);background:#FFF1EE}
+.bulk{margin-top:12px;font-size:13px;line-height:1.8}
+.bulk ul{margin:4px 0 8px;padding-left:20px}
+/* グラス表示：黒は透過型グラスで透明に見える。文字だけを大きく出す */
+#glass{position:fixed;inset:0;z-index:15;background:#000;color:#7CFF9B;display:flex;flex-direction:column;padding:max(14px,env(safe-area-inset-top)) 16px max(12px,env(safe-area-inset-bottom))}
+#glass[hidden]{display:none}
+#g-head{display:flex;gap:12px;justify-content:space-between;font-size:15px;line-height:1.5;min-height:3em;flex:0 0 auto}
+#g-src{overflow:hidden;max-height:3em}
+#g-page{white-space:nowrap}
+#g-text{flex:1 1 auto;min-height:0;overflow:hidden;white-space:pre;line-height:1.5;font-weight:700;margin:8px 0}
+#g-ctl{flex:0 0 auto;display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:8px}
+#g-ctl button,#g-sub button{background:#000;color:#7CFF9B;border:1px solid #2F7A43;font:700 16px/1 inherit;font-family:inherit;padding:16px 6px;cursor:pointer}
+#g-ctl button:disabled{opacity:.35}
+#g-ctl #g-mic{background:#0E3A1B}
+#g-sub{flex:0 0 auto;display:flex;gap:8px;margin-top:8px}
+#g-sub input{flex:1;min-width:0;background:#000;color:#7CFF9B;border:1px solid #2F7A43;font-size:16px;padding:10px}
+#g-sub button{padding:10px 12px;font-size:14px;white-space:nowrap}
+#glass *:focus-visible{outline-color:#7CFF9B}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;font-size:13px;z-index:20;max-width:90vw}
+#warn{background:#FFF1EE;border:1px solid var(--signal);color:#7A1F17;padding:10px 14px;font-size:13px;line-height:1.8;margin-bottom:14px}
+@media(prefers-reduced-motion:no-preference){.fade{animation:f .18s ease-out}@keyframes f{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}}
+@media print{nav,.composer,.btn{display:none}body{background:#fff}}
+.chip{display:block;width:100%;text-align:left;background:#fff;border:1px solid var(--rule);padding:12px 14px;margin-bottom:8px;font-size:14px;line-height:1.6;color:var(--ink);font-family:inherit;cursor:pointer}
+@media(max-width:600px){header p{display:none}textarea,input[type=text],select{font-size:16px}nav button{margin-right:18px}}
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="robots" content="noindex">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="判断ナビ">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+</head>
+<body>
+<header><div class="wrap">
+<div class="kicker">警防活動　教育資料集</div>
+<h1>警防判断ナビ<i></i></h1>
+<p>入れた資料の原文だけから答えます。記載がなければ「記載なし」と答えます。通信は行わず、この画面の中だけで完結します。<span id="count"></span></p>
+</div></header>
+<nav><div class="wrap">
+<button id="t-chat" class="on" data-tab="chat">質問する</button>
+<button id="t-read" data-tab="read">資料を読む</button>
+<button id="t-admin" data-tab="admin">資料データ</button>
+<button id="t-glass">グラス表示</button>
+</div></nav>
+<main>
+<div id="warn" hidden></div>
+<div id="chat">
+ <div id="log"></div>
+ <div class="composer">
+  <div class="rowi">
+   <textarea id="q" rows="1" placeholder="質問を入力"></textarea>
+   <button class="btn" id="send">送信</button>
+  </div>
+  <div class="tools">
+   <label>範囲　<select id="scope"></select></label>
+   <button class="btn ghost sm" id="clear">会話を消す</button>
+  </div>
+ </div>
+</div>
+<div id="read" hidden></div>
+<div id="admin" hidden></div>
+</main>
+<div id="glass" hidden>
+ <div id="g-head"><div id="g-src"></div><div id="g-page"></div></div>
+ <div id="g-text" aria-live="polite"></div>
+ <div id="g-ctl"><button id="g-prev">前へ</button><button id="g-mic">話して質問</button><button id="g-next">次へ</button></div>
+ <form id="g-sub"><input id="g-q" enterkeyhint="search" autocomplete="off" placeholder="文字で質問" aria-label="文字で質問"><button type="submit">質問</button><button type="button" id="g-size">文字</button><button type="button" id="g-close">閉じる</button></form>
+</div>
+<div id="toast" hidden></div>
+<script id="kbdata" type="application/json">{"ts":0,"docs":[]}</script>
+<script>
+// 配布用HTMLの書き出しに使う、描画前のこのファイル自身
+var SRC='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
+// DATA.docs = [{id,title,kind,ver,sections:[{t:見出し,x:本文}]}]
+var DATA={ts:0,docs:[]};
+try{DATA=JSON.parse(document.getElementById('kbdata').textContent)}catch(e){}
+var SEC=[],MSGS=[],openDoc=null,BULK='',SAVED=DATA.ts||0;
+// アプリ（ホーム画面に置いた版）として開いているか。アプリでは登録内容は端末の中にだけ保存する
+var APP=/^https?:$/.test(location.protocol);
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function nf(s){return String(s||'').normalize('NFKC').toLowerCase()}
+function toast(t){var e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(function(){e.hidden=true},3200)}
+
+/* ---------- 保存（このブラウザ内の IndexedDB） ---------- */
+function idb(cb){try{var r=indexedDB.open('keibou_handan_app',1);r.onupgradeneeded=function(){r.result.createObjectStore('kv')};r.onsuccess=function(){cb(r.result)};r.onerror=function(){cb(null)}}catch(e){cb(null)}}
+function storeWarn(){var w=$('warn');w.hidden=false;w.textContent='このブラウザでは登録内容を保存できません。登録したあと「文書を登録・管理」の「このファイルに保存」で保存してください。'}
+function save(){DATA.ts=Date.now();idb(function(db){if(!db){storeWarn();return}try{var tx=db.transaction('kv','readwrite');tx.objectStore('kv').put(DATA,'data');tx.onerror=storeWarn}catch(e){storeWarn()}})}
+function load(cb){idb(function(db){if(!db)return cb(null);try{var rq=db.transaction('kv').objectStore('kv').get('data');rq.onsuccess=function(){cb(rq.result||null)};rq.onerror=function(){cb(null)}}catch(e){cb(null)}})}
+
+/* ---------- 本文を見出しで項目に分ける ---------- */
+var NUMS='0-9一二三四五六七八九十百';
+var R_CHAP=new RegExp('^第['+NUMS+']+[編章節款]');
+var R_JO=new RegExp('^第['+NUMS+']+条(の['+NUMS+']+)*');
+var R_MARK=/^(■|◆|●|◎|#{1,4}\s)/;
+var R_SOFT=/^([0-9]{1,2}|[ivx]{1,4})([.．]|\s)\s*\S/;
+var R_BRK=/^【[^】]{1,30}】$/;
+var R_CAP=/^[（(][^）)]{1,30}[）)]$/;
+function headKind(t){
+ var n=nf(t);
+ if(R_JO.test(n))return'jo';
+ if(R_CHAP.test(n)&&t.length<=40)return'chap';
+ if(R_MARK.test(t)&&t.length<=60)return'mark';
+ if(t.indexOf('【要点】')===0)return null;
+ if((R_SOFT.test(n)||R_BRK.test(t))&&t.length<=30&&t.indexOf('。')===-1)return'soft';
+ return null}
+function splitDoc(text){
+ var L=String(text).replace(/\r/g,'').split('\n').map(function(s){return s.replace(/\s+$/,'')}).filter(function(s){return s.trim()});
+ var secs=[],cur=null,parent='',found=false;
+ function start(title){cur={t:(parent&&parent!==title?parent+' ／ ':'')+title,x:[]};secs.push(cur)}
+ for(var i=0;i<L.length;i++){
+  var t=L[i].trim(),k=headKind(t),nk=i+1<L.length?headKind(L[i+1].trim()):'end';
+  if(k==='chap'){parent=t;cur=null;found=true}
+  else if(k==='jo'){
+   var cap='';if(cur&&cur.x.length&&R_CAP.test(cur.x[cur.x.length-1])){cap=cur.x.pop();if(!cur.x.length)secs.pop()}
+   start(nf(t).match(R_JO)[0].replace(/^第/,'第')+cap);cur.x.push(t);found=true}
+  else if(k==='mark'){
+   var ttl=t.replace(/^#{1,4}\s+/,'').replace(/^[■◆●◎]\s*/,'');
+   if(nk&&nk!=='end'){parent=ttl;cur=null}else start(ttl);found=true}
+  else if(k==='soft'&&nk===null){start(t);found=true}
+  else{if(!cur)start(parent||'本文');cur.x.push(t)}
+ }
+ secs=secs.filter(function(s){return s.x.length});
+ if(!found&&secs.length===1){ // 見出しのない文書は、およそ800字ごとに分ける
+  var all=secs[0].x,out=[],buf=[],len=0;
+  all.forEach(function(ln){buf.push(ln);len+=ln.length;if(len>=800){out.push(buf);buf=[];len=0}});
+  if(buf.length)out.push(buf);
+  secs=out.map(function(b){var h=b[0].length>26?b[0].slice(0,26)+'…':b[0];return{t:h,x:b}})}
+ return secs.map(function(s){return{t:s.t,x:s.x.join('\n')}})}
+
+/* ---------- ファイルの読み込み（txt / md / docx） ---------- */
+function decodeText(buf){try{return new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch(e){return new TextDecoder('shift_jis').decode(buf)}}
+async function readDocx(buf){
+ var u=new Uint8Array(buf),dv=new DataView(buf),e=-1;
+ for(var i=u.length-22;i>=0&&i>u.length-66000;i--){if(dv.getUint32(i,true)===0x06054b50){e=i;break}}
+ if(e<0)throw new Error('zip');
+ var n=dv.getUint16(e+10,true),p=dv.getUint32(e+16,true);
+ for(var k=0;k<n;k++){
+  if(dv.getUint32(p,true)!==0x02014b50)break;
+  var method=dv.getUint16(p+10,true),csize=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),el=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),lo=dv.getUint32(p+42,true);
+  var name=new TextDecoder().decode(u.subarray(p+46,p+46+nl));
+  if(name==='word/document.xml'){
+   var start=lo+30+dv.getUint16(lo+26,true)+dv.getUint16(lo+28,true),comp=u.subarray(start,start+csize),xml;
+   if(method===0)xml=new TextDecoder().decode(comp);
+   else xml=await new Response(new Blob([comp]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+   return docxText(xml)}
+  p+=46+nl+el+cl}
+ throw new Error('nodoc')}
+function docxText(xml){
+ var d=new DOMParser().parseFromString(xml,'application/xml'),body=d.getElementsByTagName('w:body')[0],out=[];
+ if(!body)throw new Error('nobody');
+ function ptext(p){var s='',a=p.getElementsByTagName('*');for(var i=0;i<a.length;i++){var ln=a[i].localName;if(ln==='t')s+=a[i].textContent;else if(ln==='tab')s+='　';else if(ln==='br'||ln==='cr')s+='\n'}return s}
+ function walk(node){
+  for(var c=node.firstElementChild;c;c=c.nextElementSibling){
+   if(c.localName==='p'){
+    var s=ptext(c),st=c.getElementsByTagName('w:pStyle')[0],v=st?(st.getAttribute('w:val')||''):'';
+    if(s.trim()&&/heading|見出し|title|^[1-3]$/i.test(v)&&!headKind(s.trim()))s='■ '+s.trim();
+    out.push(s)}
+   else if(c.localName==='tbl'){
+    var rows=c.getElementsByTagName('w:tr');
+    for(var r=0;r<rows.length;r++){var cells=[],tc=rows[r].getElementsByTagName('w:tc');
+     for(var j=0;j<tc.length;j++){var ps=tc[j].getElementsByTagName('w:p'),cs=[];for(var q=0;q<ps.length;q++){var x=ptext(ps[q]).replace(/\n/g,' ').trim();if(x)cs.push(x)}cells.push(cs.join(' '))}
+     if(cells.join('').trim())out.push(cells.length>1?'・'+cells.join('／'):cells[0])}}
+   else if(c.localName==='sdt'||c.localName==='sdtContent')walk(c)}}
+ walk(body);return out.join('\n')}
+
+/* ---------- 検索 ---------- */
+function reindex(){
+ SEC=[];
+ DATA.docs.forEach(function(d,di){d.sections.forEach(function(s,si){SEC.push({di:di,si:si,doc:d,title:s.t,text:s.x,lines:s.x.split('\n').filter(Boolean),hay:nf(d.title+'\n'+s.t+'\n'+s.x+'\n'+(s.k||'')),thay:nf(s.t+' '+(s.k||'')),nl:s.x.split('\n').filter(Boolean).map(nf),a:s.a})})});
+ $('count').textContent=DATA.docs.length?'　'+SEC.length+'項目':'';
+ var sc=$('scope'),v=sc.value,h='<option value="">すべての資料</option>';
+ DATA.docs.forEach(function(d){h+='<option value="'+esc(d.id)+'">'+esc(d.title)+'</option>'});
+ sc.innerHTML=h;sc.value=v;if(sc.selectedIndex<0)sc.value=''}
+// 質問のことば（文書の内容を指さない語）は検索語から外す
+var QW=['について教えてください','を教えてください','教えてください','について','に関して','教えて','ください','でしょうか','なんですか','何ですか','ですか','ますか','どうすればいい','どうすれば','どうしたら','どうする','どのように','どうやって','どうなる','どういう','どんな','とは何','って何','とは','なに','誰が','誰に','誰','何を','何が','何','いつ','どこで','どこに','どこ','どれ','わかること','わかる','分かる'];
+var HSTOP=['場合','する','した','して','します','しない','される','された','こと','もの','ため','とき','ところ','ある','いる','なる','できる'];
+var R_SEP=/[\s、。,.?!？！「」『』()（）\[\]【】・:：;；\/／~〜…]+/;
+// 検索語を「語のまとまり」に分ける。漢字・カタカナ・英数字の連なりを必須の語、ひらがなの語を補助の語にする
+function terms(q){
+ var s=nf(q),core=[],opt=[];QW.forEach(function(w){s=s.split(w).join(' ')});
+ function add(a,t){if(a.indexOf(t)===-1)a.push(t)}
+ KEEP.forEach(function(w){if(s.indexOf(w)!==-1){add(core,w);s=s.split(w).join(' ')}});
+ s.split(R_SEP).filter(Boolean).forEach(function(seg){
+  if(/^[ぁ-ん]+$/.test(seg)){if(seg.length>=2&&HSTOP.indexOf(seg)===-1)add(opt,seg);return}
+  (seg.match(/[^ぁ-ん]+|[ぁ-ん]+/g)||[]).forEach(function(t){
+   if(/^[ぁ-ん]/.test(t)){if(t.length>=3&&HSTOP.indexOf(t)===-1)add(opt,t)}
+   else if(HSTOP.indexOf(t)!==-1)return;else if(t.length>=2)add(core,t);else add(opt,t)})});
+ if(!core.length){core=opt.filter(function(t){return t.length>=2||/[一-龠]/.test(t)});opt=[]}
+ var c2=[];core.forEach(function(t){var m=t.match(/^(.{2,})(火災|災害|事故)$/);if(m&&!SEC.some(function(s){return has(t,s.hay)})){add(c2,m[1]);add(c2,m[2])}else add(c2,t)});
+ return{core:c2,opt:opt}}
+var SYN=[['ev','電気自動車'],['特養','特別養護老人ホーム','福祉施設'],['老人ホーム','福祉施設'],['アパート','共同住宅'],['マンション','共同住宅'],['自火報','自動火災報知設備'],['sp','スプリンクラー'],['spr','スプリンクラー'],['ソーラー','太陽光'],['太陽光パネル','太陽光発電設備','太陽光'],['ソーラーパネル','太陽光発電設備','太陽光'],['逃げ遅れ','要救助者'],['倉庫火災','倉庫'],['山火事','林野火災'],['山林火災','林野火災'],['デパート','大規模店舗'],['スーパー','スーパーマーケット'],['戸建','住宅'],['戸建て','住宅'],['fo','フラッシュオーバー'],['bd','バックドラフト'],['tic','熱画像装置'],['熱画像カメラ','熱画像装置'],['サーモカメラ','熱画像装置']];
+function syn(t){for(var i=0;i<SYN.length;i++)if(SYN[i][0]===t)return SYN[i];return[t]}
+// 英字だけの短い語は、別の英単語の一部には当てない（EV が level に当たらないように）
+function has(t,h){var a=syn(t);for(var i=0;i<a.length;i++){if(h.indexOf(a[i])===-1)continue;if(/^[a-z]{1,4}$/.test(a[i])&&!new RegExp('(^|[^a-z])'+a[i]+'([^a-z]|$)').test(h))continue;return a[i]}return''}
+// ひらがなを含むが、内容を指す語。切り離さずに必須の語として扱う
+var KEEP=['はしご車','はしご隊','はしご','がれき','たばこ','てんぷら','ろうそく','こたつ','ふすま','ひさし','めまい','やけど','けが人','飛び火','吹き抜け','吹き返し','押し込み','燃え抜け','立ち上がり','引き揚げ','巻き込み'];
+// 題名と質問が、ひらがなも含めてどれだけ同じか（0〜1）
+function near(ch,l){for(var p=l.indexOf(ch[0]);p!==-1;p=l.indexOf(ch[0],p+1)){var e=p+ch[0].length,ok=true;for(var j=1;j<ch.length;j++){var k=l.indexOf(ch[j],e-1);if(k===-1||k>e+5){ok=false;break}e=k+ch[j].length}if(ok)return true}return false}
+// 質問の語が、題名か続いた3行のなかにそろっているか。長い本文に散らばっているだけなら「回答」と言い切らない
+function together(T,s){if(s.a||T.core.length<2)return true;for(var i=0;i<s.nl.length;i++){var w=s.thay+'\n'+s.nl.slice(i,i+3).join('\n');if(w.length<=700+s.thay.length){if(T.core.every(function(t){return has(t,w)}))return true}else if(T.core.every(function(t){return has(t,s.thay+'\n'+s.nl[i])}))return true}return false}
+function titleSim(q,t){var a=nf(q).replace(R_SEP_G,''),n=0,m=0;t=t.replace(R_SEP_G,'');for(var i=0;i+2<=a.length;i++){m++;if(t.indexOf(a.substr(i,2))!==-1)n++}return m?n/m:0}
+var R_SEP_G=/[\s、。,.?!？！「」]/g;
+function lcsub(t,h){for(var L=t.length;L>=2;L--)for(var i=0;i+L<=t.length;i++){var x=t.substr(i,L);if(h.indexOf(x)!==-1)return x}return''}
+function chunks(t){var o=[];for(var i=0;i+2<=t.length;i+=2)o.push(t.substr(i,2));if(t.length%2)o.push(t.substr(t.length-2));return o}
+// 語ごとの一致：語がそのまま入っている＝満点。5字以上の語は、3/4以上が続けて入っていれば一部点（4字だと「警防本部」が「消防本部」に当たる）、
+// 2字ずつに分けた全部が同じ行にあれば半分（「警防本部」で「本部」だけの行は当たらない）
+function evalText(T,whole,lines){
+ var sum=0,W=0,full=true,hls=[];
+ T.core.forEach(function(t){
+  var w=T.w[t],c=0,h=[];W+=w;
+  var sy=has(t,whole);if(sy){c=1;h=[sy]}
+  else if(t.length>=4){
+   var m=t.length>=5?lcsub(t,whole):'';
+   if(m&&m.length>=Math.ceil(t.length*.75)){c=.8*m.length/t.length;h=[m]}
+   else{var ch=chunks(t);for(var i=0;i<lines.length;i++){if(near(ch,lines[i])){c=.5;h=ch;break}}}}
+  if(c<1)full=false;
+  if(c){sum+=w*c;hls=hls.concat(h)}});
+ var b=0;T.opt.forEach(function(t){if(whole.indexOf(t)!==-1){b+=.05;hls.push(t)}});
+ return{s:W?sum/W:0,full:full&&W>0,b:Math.min(b,.15),hl:hls}}
+function search(q,scope){
+ var T=terms(q),pool=SEC.filter(function(s){return scope?s.doc.id===scope:true});
+ if(!T.core.length||!pool.length)return{hits:[],tier:'none'};
+ var N=pool.length;T.w={};
+ T.core.forEach(function(t){var df=0;pool.forEach(function(s){if(has(t,s.hay))df++});T.w[t]=Math.sqrt(t.length)*Math.log(1+N/(df+.5))});
+ var hits=pool.map(function(s){
+  var nl=s.nl,r=evalText(T,s.hay,nl);if(!r.s)return null;
+  if(r.full&&!together(T,s)){r.full=false;r.s*=.7}
+  var ls=s.lines.map(function(ln,i){var x=evalText(T,nl[i],[nl[i]]);return{i:i,ln:ln,s:x.s+x.b+(x.full?.5:0)}}),best=0;
+  ls.forEach(function(y){if(y.s>best)best=y.s});
+  var tr=evalText(T,s.thay,[s.thay]);
+  return{s:s,cov:r.s,full:r.full,hl:r.hl,key:r.s+r.b+(r.full?1:0)+.3*best+(s.a?.35+.5*tr.s+.8*titleSim(q,nf(s.title)):.2*tr.s),ls:ls}}).filter(Boolean).sort(function(a,b){return b.key-a.key});
+ var top=hits[0],tier=!top?'none':top.full?'strong':top.cov>=.5?'weak':'none';
+ if(tier==='none')return{hits:[],tier:'none'};
+ hits=hits.filter(function(h,i){return i===0||(top.full?h.full:h.cov>=Math.max(.5,top.cov*.8))}).slice(0,4);
+ hits.forEach(function(h){
+  if(h.s.a){h.picks=h.s.lines;return}
+  var pk=h.ls.filter(function(y){return y.s>0}).sort(function(a,b){return b.s-a.s}).slice(0,h.s.lines.length<=6?6:4);
+  if(!pk.length)pk=h.ls.slice(0,1);
+  pk.sort(function(a,b){return a.i-b.i});h.picks=pk.map(function(y){return y.ln})});
+ return{hits:hits,tier:tier}}
+function hl(line,g){
+ var map=[],norm='',on=[],i,j;
+ for(i=0;i<line.length;i++){var n=nf(line[i]);for(j=0;j<n.length;j++){norm+=n[j];map.push(i)}}
+ g.forEach(function(x){var k=norm.indexOf(x);while(k!==-1){for(var m=k;m<k+x.length;m++)on[map[m]]=true;k=norm.indexOf(x,k+1)}});
+ var out='',open=false;
+ for(i=0;i<line.length;i++){if(on[i]&&!open){out+='<mark>';open=true}if(!on[i]&&open){out+='</mark>';open=false}out+=esc(line[i])}
+ return out+(open?'</mark>':'')}
+
+/* ---------- 本文の整形（■見出し・【要点】・「・A／B」の表） ---------- */
+function tbl(rows){
+ var cells=rows.map(function(r){return r.split('／')}),n=0;cells.forEach(function(r){if(r.length>n)n=r.length});
+ var head=cells.length>=2?cells[0]:null,body=head?cells.slice(1):cells,h='<table class="dt">',j;
+ if(head){h+='<thead><tr>';for(j=0;j<n;j++)h+='<th>'+esc(head[j]||'')+'</th>';h+='</tr></thead>'}
+ h+='<tbody>';body.forEach(function(r){h+='<tr>';for(j=0;j<n;j++)h+='<td>'+esc(r[j]||'')+'</td>';h+='</tr>'});
+ return h+'</tbody></table>'}
+function fmt(t){
+ var lines=String(t).split('\n'),out='',i=0;
+ while(i<lines.length){
+  var ln=lines[i];
+  if(/^・/.test(ln)&&ln.indexOf('／')!==-1){var grp=[];while(i<lines.length&&/^・/.test(lines[i])&&lines[i].indexOf('／')!==-1){grp.push(lines[i].slice(1));i++}out+=tbl(grp);continue}
+  i++;if(!ln.trim())continue;
+  if(/^■/.test(ln))out+='<h4 class="h-sec">'+esc(ln.replace(/^■\s*/,''))+'</h4>';
+  else if(/^【要点】/.test(ln))out+='<p class="box">'+esc(ln)+'</p>';
+  else if(/^・/.test(ln))out+='<p class="bul">'+esc(ln)+'</p>';
+  else out+='<p>'+esc(ln)+'</p>'}
+ return out}
+
+/* ---------- 質問する ---------- */
+function srcRow(h,hot){return'<span class="tag'+(hot?' hot':'')+'">'+esc(h.s.doc.kind||'文書')+'</span><b>'+esc(h.s.doc.title)+'</b><span class="sec">／ '+esc(h.s.title)+(h.s.doc.ver?'　（'+esc(h.s.doc.ver)+'）':'')+'</span>'}
+function picksHtml(h,g){return h.picks.map(function(ln){return'<p'+(ln.indexOf('【要点】')===0?' class="box"':'')+'>'+hl(ln,g)+'</p>'}).join('')}
+function ansHtml(r){
+ if(!DATA.docs.length)return'<div class="ans none"><div class="lbl">回答できません</div><div class="nonebody">資料が入っていません。「資料データ」から入れてください。</div></div>';
+ if(r.tier==='none')return'<div class="ans none"><div class="lbl">記載なし</div><div class="nonebody">資料には、この質問に当たる記載が見つかりませんでした。<br><span class="note">資料で使われている用語に言い換えるか、語を短くして試してください。</span></div></div>';
+ var t=r.hits[0],h='<div class="ans'+(r.tier==='weak'?' weak':'')+'"><div class="lbl">'+(r.tier==='strong'?'回　答（資料の記載）':'質問にぴったり合う記載はありません。近い記載を示します')+'</div>';
+ h+='<div class="src">'+srcRow(t,true)+'</div><div class="hit mincho">'+picksHtml(t,t.hl)+'</div>';
+ if(!t.s.a)h+='<details class="full"><summary>この項目の全文を表示</summary><div class="body mincho">'+fmt(t.s.text)+'</div></details>';
+ if(r.hits.length>1){h+='<div class="others"><div class="ol">ほかの該当箇所</div>';
+  r.hits.slice(1).forEach(function(o){h+='<details><summary>'+srcRow(o,false)+'</summary><div class="hit mincho">'+picksHtml(o,o.hl)+'</div>'+(o.s.a?'':'<details class="full"><summary>この項目の全文を表示</summary><div class="body mincho">'+fmt(o.s.text)+'</div></details>')+'</details>'});
+  h+='</div>'}
+ return h+'<p class="note" style="margin:0;padding:8px 16px 12px;border-top:1px solid var(--rule)">数値は目安です。実際の判断は、現場の状況と所属の定めに従ってください。</p></div>'}
+function renderLog(){
+ var h='';
+ if(!MSGS.length){
+  if(!DATA.docs.length)h='<div class="msg sys">まだ資料が入っていません。<br><button class="btn" data-goadmin style="margin-top:10px">資料データを入れる</button></div>';
+  else{h='<div class="msg sys">質問を入れてください。資料に書いてあることだけを、原文のまま示します。</div>';
+   (DATA.presets||[]).forEach(function(p){h+='<button class="chip" data-preset>'+esc(p)+'</button>'})}}
+ MSGS.forEach(function(m){h+=m.q?'<div class="msg q"><div>'+esc(m.q)+'</div></div>':'<div class="msg fade">'+m.a+'</div>'});
+ $('log').innerHTML=h}
+function ask(){
+ var q=$('q').value.trim();if(!q)return;
+ MSGS.push({q:q});MSGS.push({a:ansHtml(search(q,$('scope').value))});
+ $('q').value='';renderLog();
+ var last=$('log').lastElementChild;if(last&&last.previousElementSibling)last.previousElementSibling.scrollIntoView({behavior:'smooth',block:'start'})}
+
+/* ---------- グラス表示（スマートグラスに映す、文字だけの画面） ----------
+   答えの出し方は「質問する」と同じ search()。原文を画面に収まる大きさでページに分ける */
+var GP=[],GI=0,GVIEW=[],GSIZE=1,GREC=null,GWAKE=null,GSIZES=[24,30,38,48];
+// 全角を1、半角を0.5として cols 文字で折り返す。行頭に「。」「、」などを置かない
+function wrapText(t,cols){
+ var out=[];
+ String(t).split('\n').forEach(function(line){
+  var cur='',w=0;
+  Array.from(line).forEach(function(ch){
+   var cw=/[\x20-\x7e｡-ﾟ]/.test(ch)?.5:1;
+   if(w+cw>cols&&!/[。、，．」』）)】・ー]/.test(ch)){var m=cur.match(/[「『（(【・]$/),k=m&&cur.length>1?m[0]:'';out.push(k?cur.slice(0,-1):cur);cur=k;w=k?1:0}
+   cur+=ch;w+=cw});
+  if(cur)out.push(cur)});
+ return out}
+// 答えを {src,text} の並びにする。該当する行 → その項目の全文 → ほかの該当箇所
+function glassParts(q,r){
+ if(!DATA.docs.length)return[{src:'回答できません',text:'資料が\n入っていません。'}];
+ if(r.tier==='none')return[{src:'「'+q+'」',text:'記載なし\n資料に、この質問に当たる記載が見つかりません。'}];
+ var out=[];
+ r.hits.forEach(function(h,i){
+  var where=h.s.doc.title+'　'+h.s.title.split(' ／ ').pop(),mark=(r.tier==='weak'?'【近い記載】':'')+(i?'ほかの該当 ':''),pick=h.picks.join('\n');
+  out.push({src:mark+where,text:pick});
+  if(pick!==h.s.lines.join('\n'))out.push({src:mark+'全文 '+where,text:h.s.lines.join('\n')})});
+ return out}
+function glassLayout(){
+ var box=$('g-text'),fs=GSIZES[GSIZE];box.style.fontSize=fs+'px';
+ var cols=Math.max(6,Math.floor(box.clientWidth/fs)-1),rows=Math.max(1,Math.floor(box.clientHeight/(fs*1.5)));
+ GVIEW=[];
+ GP.forEach(function(p){var L=wrapText(p.text,cols);for(var i=0;i<L.length;i+=rows)GVIEW.push({src:p.src,text:L.slice(i,i+rows).join('\n')})});
+ GI=Math.min(GI,Math.max(0,GVIEW.length-1));glassDraw()}
+function glassDraw(){
+ var v=GVIEW[GI]||{src:'',text:''};
+ $('g-src').textContent=v.src;$('g-text').textContent=v.text;
+ $('g-page').textContent=GVIEW.length>1?(GI+1)+'／'+GVIEW.length:'';
+ $('g-prev').disabled=GI<=0;$('g-next').disabled=GI>=GVIEW.length-1}
+function glassSay(src,text){GP=[{src:src,text:text}];GI=0;glassLayout()}
+function glassAsk(q){
+ q=String(q||'').trim();if(!q)return;
+ GP=glassParts(q,search(q,''));GI=0;glassLayout()}
+function glassMove(n){var i=GI+n;if(i>=0&&i<GVIEW.length){GI=i;glassDraw()}}
+function glassHome(){glassSay('警防判断ナビ',DATA.docs.length?'「話して質問」を押して、\n質問してください。':'資料が\n入っていません。')}
+async function glassOpen(){
+ $('glass').hidden=false;document.body.style.overflow='hidden';glassHome();
+ try{if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen()}catch(e){}
+ glassWake();glassLayout()}
+async function glassWake(){try{if(navigator.wakeLock&&!$('glass').hidden)GWAKE=await navigator.wakeLock.request('screen')}catch(e){}}
+function glassClose(){
+ if(GREC){try{GREC.abort()}catch(e){}GREC=null}
+ if(GWAKE){GWAKE.release().catch(function(){});GWAKE=null}
+ $('glass').hidden=true;document.body.style.overflow='';$('g-mic').textContent='話して質問';
+ if(document.fullscreenElement)document.exitFullscreen().catch(function(){})}
+/* 音声は端末の中だけで文字にできるときに限って使う。できない端末で外部へ音声を送ることはしない */
+function glassKeyboard(){
+ $('g-q').focus();
+ glassSay('この端末では画面の音声ボタンを使えません','下の欄を押し、キーボードの\nマイクで話してください。')}
+// 聞き取りの候補のうち、登録文書の語にいちばん合うものを選ぶ
+function bestHeard(list){
+ var rank={strong:2,weak:1,none:0},best=list[0],bs=-1;
+ list.forEach(function(q){var r=search(q,''),v=rank[r.tier]*10+(r.hits[0]?r.hits[0].cov:0);if(v>bs){bs=v;best=q}});
+ return best}
+async function glassListen(){
+ if(GREC){GREC.stop();return}
+ var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR||!SR.available||!('processLocally' in SR.prototype)){glassKeyboard();return}
+ var opt={langs:['ja-JP'],processLocally:true},st;
+ try{st=await SR.available(opt)}catch(e){st='unavailable'}
+ if(st==='downloadable'||st==='downloading'){
+  if(!confirm('日本語の音声認識の部品を、この端末に入れますか？（初回だけ通信します。以後は通信しません）'))return;
+  glassSay('準備中','音声認識の部品を\n入れています。');
+  var ok=false;try{ok=await SR.install(opt)}catch(e){}
+  if(!ok){glassKeyboard();return}
+  glassSay('準備ができました','もう一度「話して質問」を\n押してください。');return}
+ if(st!=='available'){glassKeyboard();return}
+ var rec=new SR(),got=false,err='';
+ rec.lang='ja-JP';rec.processLocally=true;rec.interimResults=false;rec.maxAlternatives=5;
+ rec.onresult=function(e){var a=e.results[0],l=[];for(var i=0;i<a.length;i++)if(a[i].transcript.trim())l.push(a[i].transcript.trim());if(l.length){got=true;var q=bestHeard(l);$('g-q').value=q;glassAsk(q)}};
+ rec.onerror=function(e){err=e.error};
+ rec.onend=function(){
+  if(GREC!==rec)return;GREC=null;$('g-mic').textContent='話して質問';
+  if(!got)glassSay('聞き取れませんでした',err==='not-allowed'?'マイクの使用が\n許可されていません。':'もう一度「話して質問」を\n押してください。')};
+ GREC=rec;$('g-mic').textContent='聞いています';glassSay('聞いています','質問を話してください。');
+ try{rec.start()}catch(e){GREC=null;$('g-mic').textContent='話して質問';glassKeyboard()}}
+
+/* ---------- 文書を読む ---------- */
+function renderRead(){
+ var h='<div class="card"><div class="bar"><s></s>資料　'+DATA.docs.length+'件</div>';
+ if(!DATA.docs.length)h+='<div class="nonebody" style="padding-top:14px">資料が入っていません。</div>';
+ DATA.docs.forEach(function(d,i){
+  h+='<div class="docrow"><button class="dh" data-open="'+i+'"><span class="tag'+(openDoc===i?' hot':'')+'">'+esc(d.kind||'文書')+'</span><span style="flex:1"><span style="font-size:14.5px">'+esc(d.title)+'</span>'+(d.ver?'<span style="display:block;font-size:12px;color:var(--muted);margin-top:3px">'+esc(d.ver)+'</span>':'')+'</span><span style="font-size:11px;color:var(--muted)">'+d.sections.length+'項目</span></button>';
+  if(openDoc===i){h+='<div style="background:#FAFAF8">';d.sections.forEach(function(s){h+='<details class="chap"><summary>'+esc(s.t)+'</summary><div class="body mincho">'+fmt(s.x)+'</div></details>'});h+='</div>'}
+  h+='</div>'});
+ $('read').innerHTML=h+'</div>'}
+
+/* ---------- 文書を登録・管理 ---------- */
+function renderAdmin(){
+ var n=DATA.docs.length,h='<div class="card"><div class="bar"><s></s>資料データを入れる</div><div class="form">';
+ h+='<p class="note" style="margin:0">「警防判断ナビ_資料データ.json」を選んでください。新しいデータを選ぶと、中身が入れ替わります。資料はこの端末のアプリの中にだけ保存され、ネットには送りません。</p>';
+ h+='<div class="acts"><label class="btn" style="margin:0;font-size:14px;color:#fff">資料データを選ぶ<input type="file" id="x-in" accept=".json,application/json" hidden></label>'+(n?'<button class="btn danger" id="x-del">この端末から資料を消す</button>':'')+'</div>';
+ h+='<p style="margin:12px 0 0;font-size:13px;font-weight:700">'+(n?'入っている資料：'+n+'件・'+SEC.length+'項目（'+new Date(DATA.made||DATA.ts).toLocaleDateString('ja-JP')+' 作成）':'まだ資料が入っていません')+'</p>';
+ $('admin').innerHTML=h+'</div></div>'}
+function importFile(f){
+ f.text().then(function(s){
+  var d=JSON.parse(s);if(!d||d.app!=='keibou_handan'||!Array.isArray(d.docs)||!d.docs.length)throw 0;
+  if(DATA.docs.length&&!confirm('いまの資料を、選んだデータに入れ替えますか？'))return;
+  d.made=d.ts;DATA=d;MSGS=[];openDoc=null;save();reindex();setTab('chat');toast('資料を入れました（'+SEC.length+'項目）')
+ }).catch(function(){toast('このファイルは読めません。「警防判断ナビ_資料データ.json」を選んでください')})}
+function setTab(k){['chat','read','admin'].forEach(function(x){$(x).hidden=(x!==k);$('t-'+x).className=(x===k?'on':'')});if(k==='read')renderRead();if(k==='admin')renderAdmin();if(k==='chat')renderLog()}
+
+/* ---------- 操作 ---------- */
+document.querySelector('nav').addEventListener('click',function(e){var b=e.target.closest('button[data-tab]');if(b)setTab(b.dataset.tab)});
+$('t-glass').addEventListener('click',glassOpen);
+$('g-close').addEventListener('click',glassClose);
+$('g-prev').addEventListener('click',function(){glassMove(-1)});
+$('g-next').addEventListener('click',function(){glassMove(1)});
+$('g-mic').addEventListener('click',glassListen);
+$('g-size').addEventListener('click',function(){GSIZE=(GSIZE+1)%GSIZES.length;GI=0;glassLayout()});
+$('g-sub').addEventListener('submit',function(e){e.preventDefault();var q=$('g-q').value;$('g-q').blur();glassAsk(q)});
+window.addEventListener('resize',function(){if(!$('glass').hidden)glassLayout()});
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')glassWake()});
+// 手元のリモコン・キーボード：→／PageDown＝次、←／PageUp＝前、スペース＝話す、Esc＝閉じる
+document.addEventListener('keydown',function(e){
+ if($('glass').hidden||e.isComposing)return;
+ if(e.key==='Escape'){glassClose();return}
+ if(e.target.id==='g-q')return;
+ if(e.key==='ArrowRight'||e.key==='ArrowDown'||e.key==='PageDown'){e.preventDefault();glassMove(1)}
+ else if(e.key==='ArrowLeft'||e.key==='ArrowUp'||e.key==='PageUp'){e.preventDefault();glassMove(-1)}
+ else if(e.key===' '&&e.target.tagName!=='BUTTON'){e.preventDefault();glassListen()}});
+$('send').addEventListener('click',ask);
+$('q').addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();ask()}});
+$('clear').addEventListener('click',function(){MSGS=[];renderLog()});
+$('read').addEventListener('click',function(e){var b=e.target.closest('button[data-open]');if(b){var i=Number(b.dataset.open);openDoc=(openDoc===i?null:i);renderRead()}});
+$('admin').addEventListener('click',function(e){
+ if(e.target.id==='x-del'&&confirm('この端末から資料を消しますか？（もとのデータファイルは消えません）')){DATA={ts:0,docs:[]};MSGS=[];openDoc=null;save();reindex();renderAdmin()}});
+$('admin').addEventListener('change',function(e){var f=e.target.files&&e.target.files[0];if(f&&e.target.id==='x-in')importFile(f)});
+$('log').addEventListener('click',function(e){
+ var b=e.target.closest('[data-preset]');if(b){$('q').value=b.textContent;ask()}
+ if(e.target.closest('[data-goadmin]'))setTab('admin')});
+
+// ドラッグ＆ドロップ（どのタブで落としても登録する。ブラウザがファイルを開いてしまうのを止める）
+window.addEventListener('dragover',function(e){e.preventDefault();var d=$('drop');if(d)d.classList.add('over')});
+window.addEventListener('dragleave',function(e){if(!e.relatedTarget){var d=$('drop');if(d)d.classList.remove('over')}});
+window.addEventListener('drop',function(e){e.preventDefault();var fs=Array.from(e.dataTransfer.files||[]);if(fs.length)importFile(fs[0])});
+if(APP&&navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
+reindex();renderLog();
+// ブラウザ内の保存が、ファイルに埋め込まれた内容より新しければそちらを使う
+load(function(d){if(d&&Array.isArray(d.docs)&&(d.ts||0)>(DATA.ts||0)){DATA=d;reindex();renderLog()}});
+</script>
+<script>
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
+ navigator.serviceWorker.register('sw.js').catch(function(){});
+ var hadCtl=!!navigator.serviceWorker.controller;
+ navigator.serviceWorker.addEventListener('controllerchange',function(){if(hadCtl)toast('アプリを新しい版に更新しました（資料はそのままです）');hadCtl=true});
+}
+</script>
+</body>
+</html>
